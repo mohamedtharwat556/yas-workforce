@@ -5,6 +5,7 @@ import { supabaseConfigured } from './lib/supabase'
 import ProtectedRoute from './components/ProtectedRoute'
 import TechnicianDashboard from './pages/TechnicianDashboard'
 import Batches from './pages/Batches'
+import Maintenance from './pages/Maintenance'
 import Login from './pages/Login'
 import Pending from './pages/Pending'
 
@@ -29,6 +30,8 @@ function HomeRedirect() {
   if (profile.status !== 'active') return <Navigate to="/pending" replace />
   if (profile.role === 'supervisor') return <Navigate to="/supervisor" replace />
   if (profile.role === 'accountant') return <Navigate to="/accountant" replace />
+  if (profile.role === 'technician') return <Navigate to="/technician" replace />
+  if (profile.role === 'maintenance') return <Navigate to="/maintenance" replace />
   return <Navigate to="/login" replace />
 }
 
@@ -53,6 +56,14 @@ export default function App() {
         <Route path="/pending" element={<Pending />} />
 
         <Route
+          path="/maintenance"
+          element={
+            <ProtectedRoute roles={['maintenance', 'supervisor']}>
+              <Maintenance />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path="/batches"
           element={
             <ProtectedRoute roles={['technician', 'supervisor', 'accountant']}>
@@ -71,7 +82,7 @@ export default function App() {
         <Route
           path="/checks"
           element={
-            <ProtectedRoute roles={['supervisor', 'accountant']}>
+            <ProtectedRoute roles={['supervisor']}>
               <Checks />
             </ProtectedRoute>
           }
@@ -79,7 +90,7 @@ export default function App() {
         <Route
           path="/supervisor"
           element={
-            <ProtectedRoute roles={['supervisor', 'accountant']}>
+            <ProtectedRoute roles={['supervisor']}>
               <SupervisorDashboard />
             </ProtectedRoute>
           }
@@ -135,7 +146,7 @@ export default function App() {
         <Route
           path="/audit"
           element={
-            <ProtectedRoute roles={['supervisor', 'accountant']}>
+            <ProtectedRoute roles={['supervisor']}>
               <AuditLog />
             </ProtectedRoute>
           }

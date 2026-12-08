@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { supabase } from '../lib/supabase'
 
 // أدوار الدخول (بتختار الدور بس، وبعدها تكتب الإيميل والباسورد)
 const ROLES = [
@@ -43,8 +44,20 @@ export default function Login() {
     setError('')
     setBusy(true)
     const raw = email.trim().toLowerCase()
-    const loginId = raw.includes('@') ? raw : `${raw}@yas.local`
-    const { error } = await signIn(loginId, password)
+    let loginId = raw.includes('@') ? raw : `${raw}@yas.local`
+
+    // الاسم العربي: نجيبه من resolve_login (بيرجّع الإيميل الداخلي بس)
+    if (/[\u0600-\u06FF]/.test(email)) {
+      const { data: resolved, error: rpcError } = await supabase.rpc('resolve_login', { p_name: email.trim() })
+      if (rpcError || !resolved) {
+        setBusy(false)
+        setError('الاسم ده مش موجود. اكتب الاسم زي ما هو متسجل عند الإدارة.')
+        return
+      }
+      loginId = resolved
+    }
+
+    const { data: signData, error } = await signIn(loginId, password)
     setBusy(false)
     if (error) {
       const msg = error.message || ''
@@ -55,7 +68,16 @@ export default function Login() {
       )
       return
     }
-    navigate(from || '/', { replace: true })
+
+    // نوجّه كل دور لصفحته (الفني/الصيانة مالهمش صفحة رئيسية)
+    let role = null
+    const uid = signData?.user?.id
+    if (uid) {
+      const { data: prof } = await supabase.from('profiles').select('role').eq('id', uid).maybeSingle()
+      role = prof?.role ?? null
+    }
+    const home = role === 'technician' ? '/technician' : role === 'maintenance' ? '/maintenance' : '/'
+    navigate(from || home, { replace: true })
   }
 
   return (

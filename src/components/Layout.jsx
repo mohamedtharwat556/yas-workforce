@@ -13,18 +13,17 @@ const NAV = {
     { to: '/batches', label: 'تقرير الدفعة', short: 'الدفعات' },
     { to: '/audit', label: 'سجل الأوديت', short: 'أوديت' },
   ],
+  maintenance: [{ to: '/maintenance', label: 'أجهزة الصيانة', short: 'الصيانة' }],
   technician: [{ to: '/technician', label: 'فحوصاتي', short: 'فحوصاتي' }, { to: '/batches', label: 'تقرير الدفعة', short: 'الدفعات' }],
   accountant: [
     { to: '/accountant', label: 'التقارير', short: 'تقارير' },
     { to: '/accountant/sheet-analysis', label: 'تحليل شيت AI', short: 'تحليل AI' },
-    { to: '/checks', label: 'فحوصات اللابات', short: 'الفحوصات' },
-    { to: '/supervisor', label: 'لوحة المشرف', short: 'المشرف' },
+    { to: '/batches', label: 'تقرير الدفعة', short: 'الدفعات' },
     { to: '/management', label: 'لوحة الإدارة', short: 'الإدارة' },
-    { to: '/audit', label: 'سجل الأوديت', short: 'أوديت' },
   ],
 }
 
-const ROLE_LABEL = { supervisor: 'مشرف', accountant: 'الحسابات', technician: 'فني' }
+const ROLE_LABEL = { supervisor: 'مشرف', accountant: 'الحسابات', technician: 'فني', maintenance: 'صيانة' }
 
 // أيقونات SVG بسيطة لكل مسار
 const ICONS = {
