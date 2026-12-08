@@ -7,14 +7,25 @@ export function AuthProvider({ children }) {
   const [session, setSession] = useState(null)
   const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true)
+  // رسالة بتظهر في صفحة الدخول لو الحساب مش موجود (اتمسح) بدل ما الصفحة تفضل مستنية
+  const [authError, setAuthError] = useState(null)
 
   const loadProfile = useCallback(async (uid) => {
     if (!uid) {
       setProfile(null)
-      return
+      return null
     }
-    const { data } = await supabase.from('profiles').select('*').eq('id', uid).maybeSingle()
+    const { data, error } = await supabase.from('profiles').select('*').eq('id', uid).maybeSingle()
+    if (!data && !error) {
+      // مفيش صف بروفايل للحساب ده — يعني الحساب اتمسح. نخرج برسالة واضحة
+      // بدل ما نفضل واقفين على «جاري تجهيز الحساب…» للأبد
+      setProfile(null)
+      setAuthError('الحساب مش موجود أو متوقف، كلّم المشرف.')
+      setTimeout(() => { supabase.auth.signOut() }, 0)
+      return null
+    }
     setProfile(data ?? null)
+    return data ?? null
   }, [])
 
   useEffect(() => {
@@ -39,7 +50,10 @@ export function AuthProvider({ children }) {
     }
   }, [loadProfile])
 
-  const signIn = (email, password) => supabase.auth.signInWithPassword({ email, password })
+  const signIn = (email, password) => {
+    setAuthError(null)
+    return supabase.auth.signInWithPassword({ email, password })
+  }
 
   const signUp = (fullName, email, password) =>
     supabase.auth.signUp({
@@ -62,6 +76,8 @@ export function AuthProvider({ children }) {
         user: session?.user ?? null,
         profile,
         loading,
+        authError,
+        clearAuthError: () => setAuthError(null),
         signIn,
         signUp,
         signOut,

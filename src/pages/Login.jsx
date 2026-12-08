@@ -26,7 +26,7 @@ function EyeIcon({ off }) {
 }
 
 export default function Login() {
-  const { signIn } = useAuth()
+  const { signIn, authError, clearAuthError } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const from = location.state?.from?.pathname
@@ -42,6 +42,7 @@ export default function Login() {
   async function handleSubmit(e) {
     e.preventDefault()
     setError('')
+    if (clearAuthError) clearAuthError()
     setBusy(true)
     const raw = email.trim().toLowerCase()
     let loginId = raw.includes('@') ? raw : `${raw}@yas.local`
@@ -90,7 +91,9 @@ export default function Login() {
           </p>
         </div>
 
-        {error && <div className="bg-red-50 text-red-700 text-sm rounded-lg p-3">{error}</div>}
+        {(error || authError) && (
+          <div className="bg-red-50 text-red-700 text-sm rounded-lg p-3">{error || authError}</div>
+        )}
 
         <div>
           <label className="label">اسم المستخدم أو الإيميل</label>
