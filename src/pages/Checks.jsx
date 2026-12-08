@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import Layout from '../components/Layout'
 import { supabase } from '../lib/supabase'
 import { formatDate } from '../lib/dates'
@@ -6,18 +6,109 @@ import { formatDate } from '../lib/dates'
 // فحوصات اللابات — بتقرا من جدول laptop_checks اللي بيتغذّى من أداة الفحص laptop-check
 const CHECK_APP = 'https://laptop-check-eta.vercel.app/'
 
+
+function healthColor(p) {
+  if (p == null) return 'text-slate-500'
+  if (p <= 70) return 'text-red-600'
+  if (p <= 85) return 'text-amber-600'
+  return 'text-green-600'
+}
+function diskColor(h) {
+  const s = String(h || '').toLowerCase()
+  if (s.includes('unhealth') || s.includes('bad') || s.includes('fail')) return 'text-red-600'
+  if (s.includes('warn')) return 'text-amber-600'
+  return 'text-green-600'
+}
+function tempColor(t) {
+  if (t == null) return 'text-slate-500'
+  if (t >= 80) return 'text-red-600'
+  if (t >= 70) return 'text-amber-600'
+  return 'text-green-600'
+}
+
+function Readings({ raw }) {
+  if (!raw) return <span className="text-xs text-slate-500">مفيش قراءات تفصيلية للسجل ده.</span>
+  const b = raw.battery || {}
+  const ram = raw.ram || {}
+  const disks = Array.isArray(raw.disks) ? raw.disks : []
+  return (
+    <div className="grid gap-3 md:grid-cols-3 text-xs">
+      <div className="bg-white rounded-lg border border-slate-200 p-3">
+        <div className="text-slate-500 mb-1">البطارية</div>
+        <div className={`text-lg font-bold ${healthColor(b.healthPercent)}`}>
+          {b.healthPercent != null ? `${b.healthPercent}%` : '—'}
+        </div>
+        <div className="text-slate-600">{b.full != null && b.design != null ? `${b.full} / ${b.design} mWh` : '—'}</div>
+        <div className="text-slate-600">دورات: {b.cycles != null ? b.cycles : '—'}</div>
+      </div>
+      <div className="bg-white rounded-lg border border-slate-200 p-3">
+        <div className="text-slate-500 mb-1">الرام والمذربورد</div>
+        <div className="text-slate-800 font-semibold">
+          {ram.totalGB != null ? `${ram.totalGB} GB` : '—'}
+          {ram.type ? ` · ${ram.type}` : ''}
+          {ram.speed ? ` · ${ram.speed} MHz` : ''}
+        </div>
+        <div className="text-slate-600">{[raw.boardMaker, raw.board].filter(Boolean).join(' ') || '—'}</div>
+        <div className="text-slate-600">{[raw.maker, raw.model].filter(Boolean).join(' ') || ''}</div>
+      </div>
+      <div className="bg-white rounded-lg border border-slate-200 p-3">
+        <div className="text-slate-500 mb-1">المعالج</div>
+        <div className="text-slate-800">{raw.cpu || '—'}</div>
+        <div className={tempColor(raw.cpuTemp)}>
+          حرارة المعالج: {raw.cpuTemp != null ? `${raw.cpuTemp}°` : 'غير متاحة'}
+        </div>
+      </div>
+      <div className="md:col-span-3 bg-white rounded-lg border border-slate-200 p-3">
+        <div className="text-slate-500 mb-2">الأقراص</div>
+        {disks.length === 0 && <div className="text-slate-500">مفيش بيانات قرص.</div>}
+        {disks.length > 0 && (
+          <table className="w-full text-xs">
+            <thead className="text-slate-500">
+              <tr>
+                <th className="text-right p-1">الماركة</th>
+                <th className="text-right p-1">الموديل</th>
+                <th className="text-right p-1">النوع</th>
+                <th className="text-right p-1">السعة</th>
+                <th className="text-right p-1">الحالة</th>
+                <th className="text-right p-1">الحرارة</th>
+                <th className="text-right p-1">الاستهلاك</th>
+                <th className="text-right p-1">ساعات التشغيل</th>
+              </tr>
+            </thead>
+            <tbody>
+              {disks.map((d, i) => (
+                <tr key={i} className="border-t border-slate-100">
+                  <td className="p-1">{d.brand || '—'}</td>
+                  <td className="p-1 font-mono">{d.model || '—'}</td>
+                  <td className="p-1">{d.type || '—'}</td>
+                  <td className="p-1">{d.sizeGB ? `${d.sizeGB} GB` : '—'}</td>
+                  <td className={`p-1 font-semibold ${diskColor(d.health)}`}>{d.health || '—'}</td>
+                  <td className={`p-1 font-semibold ${tempColor(d.temp)}`}>{d.temp != null ? `${d.temp}°` : '—'}</td>
+                  <td className="p-1">{d.wear != null ? `${d.wear}%` : '—'}</td>
+                  <td className="p-1">{d.hours != null ? d.hours : '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </div>
+  )
+}
+
 export default function Checks() {
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(true)
   const [msg, setMsg] = useState(null)
   const [q, setQ] = useState('')
+  const [open, setOpen] = useState(null)
 
   async function load() {
     setLoading(true)
     setMsg(null)
     const { data, error } = await supabase
       .from('laptop_checks')
-      .select('serial, score, grade, tested, total, verdict, technician, report_url, checked_at, retest_specialty, prev_score, prev_grade')
+      .select('serial, score, grade, tested, total, verdict, technician, report_url, checked_at, retest_specialty, prev_score, prev_grade, raw')
       .order('checked_at', { ascending: false })
       .limit(500)
     if (error) setMsg({ type: 'error', text: error.message })
@@ -77,26 +168,28 @@ export default function Checks() {
                 <th className="text-right p-3">اتفحص</th>
                 <th className="text-right p-3">الفني</th>
                 <th className="text-right p-3">التاريخ</th>
+                <th className="text-right p-3">القراءات</th>
                 <th className="text-right p-3">التقرير</th>
               </tr>
             </thead>
             <tbody>
               {loading && (
                 <tr>
-                  <td colSpan={7} className="p-6 text-center text-slate-500">
+                  <td colSpan={8} className="p-6 text-center text-slate-500">
                     جاري التحميل…
                   </td>
                 </tr>
               )}
               {!loading && filtered.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="p-6 text-center text-slate-500">
+                  <td colSpan={8} className="p-6 text-center text-slate-500">
                     مفيش فحوصات لسه. أول ما يتسجل فحص من أداة الفحص هيظهر هنا.
                   </td>
                 </tr>
               )}
               {filtered.map((r) => (
-                <tr key={r.serial} className="border-t border-slate-100 hover:bg-slate-50">
+                <Fragment key={r.serial}>
+                <tr className="border-t border-slate-100 hover:bg-slate-50">
                   <td className="p-3 font-mono text-xs">{r.serial}</td>
                   <td className="p-3 text-xs text-slate-600">
                     {r.retest_specialty ? (
@@ -124,7 +217,24 @@ export default function Checks() {
                       افتح
                     </a>
                   </td>
+                  <td className="p-3">
+                    <button
+                      type="button"
+                      onClick={() => setOpen(open === r.serial ? null : r.serial)}
+                      className="rounded-lg bg-slate-100 hover:bg-slate-200 px-2 py-1 text-xs"
+                    >
+                      {open === r.serial ? 'إخفاء' : 'اعرض'}
+                    </button>
+                  </td>
                 </tr>
+                {open === r.serial && (
+                  <tr className="bg-slate-50 border-t border-slate-100">
+                    <td colSpan={8} className="p-3">
+                      <Readings raw={r.raw} />
+                    </td>
+                  </tr>
+                )}
+                </Fragment>
               ))}
             </tbody>
           </table>

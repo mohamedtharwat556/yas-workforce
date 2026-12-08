@@ -39,7 +39,7 @@ export default function EntryDetails({ entryId, onClose, onApprove }) {
         if (list.length) {
           const c = await supabase
             .from('laptop_checks')
-            .select('serial, score, grade, tested, total, technician, report_url, checked_at')
+            .select('serial, score, grade, tested, total, technician, report_url, checked_at, raw')
             .in('serial', list)
           if (!active) return
           if (!c.error) setChecks(Object.fromEntries((c.data ?? []).map((x) => [x.serial, x])))
@@ -165,6 +165,12 @@ export default function EntryDetails({ entryId, onClose, onApprove }) {
                                 <span className="text-slate-400" dir="ltr">
                                   {checks[s.serial].tested}/{checks[s.serial].total}
                                 </span>
+                                {checks[s.serial].raw?.battery?.healthPercent != null && (
+                                  <span className="text-slate-500">· بطارية {checks[s.serial].raw.battery.healthPercent}%</span>
+                                )}
+                                {checks[s.serial].raw?.disks?.[0]?.type && (
+                                  <span className="text-slate-500">· {checks[s.serial].raw.disks[0].type}</span>
+                                )}
                                 {checks[s.serial].technician && (
                                   <span className="text-slate-500">· {checks[s.serial].technician}</span>
                                 )}
