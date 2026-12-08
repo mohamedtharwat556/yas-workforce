@@ -42,7 +42,9 @@ export default function Login() {
     e.preventDefault()
     setError('')
     setBusy(true)
-    const { error } = await signIn(email.trim(), password)
+    const raw = email.trim().toLowerCase()
+    const loginId = raw.includes('@') ? raw : `${raw}@yas.local`
+    const { error } = await signIn(loginId, password)
     setBusy(false)
     if (error) {
       const msg = error.message || ''
@@ -69,9 +71,9 @@ export default function Login() {
         {error && <div className="bg-red-50 text-red-700 text-sm rounded-lg p-3">{error}</div>}
 
         <div>
-          <label className="label">الإيميل</label>
+          <label className="label">اسم المستخدم أو الإيميل</label>
           <input
-            type="email"
+            type="text" autoCapitalize="none" autoCorrect="off"
             required
             className="input"
             dir="ltr"
@@ -79,7 +81,7 @@ export default function Login() {
             autoComplete="username"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="name@yas.com"
+            placeholder="اسم المستخدم"
           />
         </div>
         <div>

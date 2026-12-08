@@ -8,6 +8,7 @@ export default function EntryDetails({ entryId, onClose, onApprove }) {
   const [entry, setEntry] = useState(null)
   const [serials, setSerials] = useState([])
   const [stageMap, setStageMap] = useState({})
+  const [checks, setChecks] = useState({})
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -32,6 +33,18 @@ export default function EntryDetails({ entryId, onClose, onApprove }) {
         supabase.from('stages').select('code, name_ar'),
       ])
       if (!active) return
+
+      if (!e.error) {
+        const list = (s.data ?? []).map((x) => x.serial).filter(Boolean)
+        if (list.length) {
+          const c = await supabase
+            .from('laptop_checks')
+            .select('serial, score, grade, tested, total, technician, report_url, checked_at')
+            .in('serial', list)
+          if (!active) return
+          if (!c.error) setChecks(Object.fromEntries((c.data ?? []).map((x) => [x.serial, x])))
+        }
+      }
 
       if (e.error) {
         setError(e.error.message)
@@ -130,6 +143,7 @@ export default function EntryDetails({ entryId, onClose, onApprove }) {
                         <th>نوع اللاب</th>
                         <th>الموديل</th>
                         <th>السيريال</th>
+                        <th>آخر فحص</th>
                         <th>الحالة</th>
                         <th>نوع التاست</th>
                       </tr>
@@ -141,6 +155,33 @@ export default function EntryDetails({ entryId, onClose, onApprove }) {
                           <td data-label="الموديل">{s.model ?? '—'}</td>
                           <td data-label="السيريال" className="font-mono" dir="ltr">
                             {s.serial}
+                          </td>
+                          <td data-label="آخر فحص">
+                            {checks[s.serial] ? (
+                              <span className="inline-flex items-center gap-1 text-xs">
+                                <span className="font-bold" dir="ltr">
+                                  {checks[s.serial].score} · {checks[s.serial].grade}
+                                </span>
+                                <span className="text-slate-400" dir="ltr">
+                                  {checks[s.serial].tested}/{checks[s.serial].total}
+                                </span>
+                                {checks[s.serial].technician && (
+                                  <span className="text-slate-500">· {checks[s.serial].technician}</span>
+                                )}
+                                {checks[s.serial].report_url && (
+                                  <a
+                                    href={checks[s.serial].report_url}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="text-emerald-700 underline"
+                                  >
+                                    افتح
+                                  </a>
+                                )}
+                              </span>
+                            ) : (
+                              <span className="text-xs text-slate-400">مفيش</span>
+                            )}
                           </td>
                           <td data-label="الحالة">
                             {s.stage_code ? (

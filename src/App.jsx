@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { useAuth } from './context/AuthContext'
 import { supabaseConfigured } from './lib/supabase'
 import ProtectedRoute from './components/ProtectedRoute'
+import TechnicianDashboard from './pages/TechnicianDashboard'
 import Login from './pages/Login'
 import Pending from './pages/Pending'
 
@@ -16,6 +17,7 @@ const StagesManage = lazy(() => import('./pages/StagesManage'))
 const ManagementDashboard = lazy(() => import('./pages/ManagementDashboard'))
 const AuditLog = lazy(() => import('./pages/AuditLog'))
 const ChangePassword = lazy(() => import('./pages/ChangePassword'))
+const Checks = lazy(() => import('./pages/Checks'))
 
 // يوجّه المستخدم للشاشة الصح حسب الدور — مفيش دور «موظف» بعد كده
 function HomeRedirect() {
@@ -49,6 +51,22 @@ export default function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/pending" element={<Pending />} />
 
+        <Route
+          path="/technician"
+          element={
+            <ProtectedRoute roles={['technician', 'supervisor']}>
+              <TechnicianDashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/checks"
+          element={
+            <ProtectedRoute roles={['supervisor', 'accountant']}>
+              <Checks />
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="/supervisor"
           element={
