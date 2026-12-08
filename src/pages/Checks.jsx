@@ -17,7 +17,7 @@ export default function Checks() {
     setMsg(null)
     const { data, error } = await supabase
       .from('laptop_checks')
-      .select('serial, score, grade, tested, total, verdict, technician, report_url, checked_at')
+      .select('serial, score, grade, tested, total, verdict, technician, report_url, checked_at, retest_specialty, prev_score, prev_grade')
       .order('checked_at', { ascending: false })
       .limit(500)
     if (error) setMsg({ type: 'error', text: error.message })
@@ -72,6 +72,7 @@ export default function Checks() {
             <thead className="bg-slate-50 text-slate-600">
               <tr>
                 <th className="text-right p-3">السيريال</th>
+                <th className="text-right p-3">نوع الفحص</th>
                 <th className="text-right p-3">الدرجة</th>
                 <th className="text-right p-3">اتفحص</th>
                 <th className="text-right p-3">الفني</th>
@@ -82,14 +83,14 @@ export default function Checks() {
             <tbody>
               {loading && (
                 <tr>
-                  <td colSpan={6} className="p-6 text-center text-slate-500">
+                  <td colSpan={7} className="p-6 text-center text-slate-500">
                     جاري التحميل…
                   </td>
                 </tr>
               )}
               {!loading && filtered.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="p-6 text-center text-slate-500">
+                  <td colSpan={7} className="p-6 text-center text-slate-500">
                     مفيش فحوصات لسه. أول ما يتسجل فحص من أداة الفحص هيظهر هنا.
                   </td>
                 </tr>
@@ -97,6 +98,18 @@ export default function Checks() {
               {filtered.map((r) => (
                 <tr key={r.serial} className="border-t border-slate-100 hover:bg-slate-50">
                   <td className="p-3 font-mono text-xs">{r.serial}</td>
+                  <td className="p-3 text-xs text-slate-600">
+                    {r.retest_specialty ? (
+                      <>
+                        <span className="text-amber-700 font-bold">فحص بعد صيانة {r.retest_specialty}</span>
+                        {r.prev_score != null && (
+                          <div className="text-slate-500">الفحص الكامل السابق: {r.prev_score} / {r.prev_grade || '—'}</div>
+                        )}
+                      </>
+                    ) : (
+                      'فحص كامل'
+                    )}
+                  </td>
                   <td className="p-3">
                     <span className="font-semibold">{r.score ?? '—'}</span>
                     {r.grade ? <span className="text-slate-500"> · {r.grade}</span> : null}

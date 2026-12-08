@@ -21,6 +21,7 @@ export default function Batches() {
   const { profile, role } = useAuth()
   const [checks, setChecks] = useState([])
   const [arrivals, setArrivals] = useState({})
+  const [events, setEvents] = useState({})
   const [loading, setLoading] = useState(true)
   const [msg, setMsg] = useState(null)
 
@@ -28,10 +29,11 @@ export default function Batches() {
     let active = true
     async function load() {
       setLoading(true)
-      const [c, s, e] = await Promise.all([
-        supabase.from('laptop_checks').select('serial, score, grade, tested, total, technician, technician_id, report_url, checked_at').order('checked_at', { ascending: false }).limit(500),
+      const [c, s, e, ev] = await Promise.all([
+        supabase.from('laptop_checks').select('serial, score, grade, tested, total, technician, technician_id, report_url, checked_at, retest_specialty').order('checked_at', { ascending: false }).limit(500),
         supabase.from('lap_serials').select('serial, entry_id'),
         supabase.from('production_entries').select('id, reviewed_at, status'),
+        supabase.from('lap_events').select('serial, action, to_state, actor_name, note, created_at').order('created_at', { ascending: false }).limit(1000),
       ])
       if (!active) return
       if (c.error) {
@@ -45,6 +47,11 @@ export default function Batches() {
           if (entry && entry.reviewed_at) arr[row.serial] = entry.reviewed_at
         }
         setArrivals(arr)
+        const evm = {}
+        for (const row of ev.data ?? []) {
+          if (!evm[row.serial]) evm[row.serial] = row
+        }
+        setEvents(evm)
         setChecks(c.data ?? [])
       }
       setLoading(false)
@@ -94,6 +101,7 @@ export default function Batches() {
                         <th className="p-3 text-right">اتفحص</th>
                         <th className="p-3 text-right">ساعة الإرسال</th>
                         <th className="p-3 text-right">ساعة الوصول</th>
+                        <th className="p-3 text-right">آخر خطوة</th>
                         <th className="p-3 text-right">التقرير</th>
                       </tr>
                     </thead>
@@ -105,6 +113,12 @@ export default function Batches() {
                           <td className="p-3 text-slate-600" dir="ltr">{r.tested}/{r.total}</td>
                           <td className="p-3" dir="ltr">{hhmm(r.checked_at)}</td>
                           <td className="p-3" dir="ltr">{arrivals[r.serial] ? hhmm(arrivals[r.serial]) : '—'}</td>
+                          <td className="p-3 text-xs text-slate-600">
+                            {events[r.serial]
+                              ? (events[r.serial].actor_name || '—') + ' · ' + (events[r.serial].note || events[r.serial].action) + ' · ' + hhmm(events[r.serial].created_at)
+                              : '—'}
+                            {r.retest_specialty ? ' (فحص بعد صيانة ' + r.retest_specialty + ')' : ''}
+                          </td>
                           <td className="p-3">{r.report_url ? <a href={r.report_url} target="_blank" rel="noreferrer" className="text-emerald-700 underline">افتح</a> : '—'}</td>
                         </tr>
                       ))}
