@@ -7,8 +7,6 @@ const NAV = {
   supervisor: [
     { to: '/supervisor', label: 'لوحة المشرف', short: 'المشرف' },
     { to: '/supervisor/distribution', label: 'لوحة التوزيع', short: 'التوزيع' },
-    { to: '/supervisor/employees', label: 'أسماء الموظفين', short: 'الموظفين' },
-    { to: '/supervisor/stages', label: 'الوجهات والمراحل', short: 'المراحل' },
     { to: '/supervisor/productivity', label: 'الإنتاجية', short: 'الإنتاجية' },
     { to: '/checks', label: 'فحوصات اللابات', short: 'الفحوصات' },
     { to: '/batches', label: 'تقرير الدفعة', short: 'الدفعات' },

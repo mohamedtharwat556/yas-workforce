@@ -12,10 +12,8 @@ import Pending from './pages/Pending'
 // تحميل مؤجّل للصفحات التقيلة (رسوم/مشرف/حسابات) عشان الموبايل يحمّل اللي محتاجه بس
 const SupervisorDashboard = lazy(() => import('./pages/SupervisorDashboard'))
 const AccountantDashboard = lazy(() => import('./pages/AccountantDashboard'))
-const EmployeeNames = lazy(() => import('./pages/EmployeeNames'))
 const Productivity = lazy(() => import('./pages/Productivity'))
 const SheetAnalysis = lazy(() => import('./pages/SheetAnalysis'))
-const StagesManage = lazy(() => import('./pages/StagesManage'))
 const ManagementDashboard = lazy(() => import('./pages/ManagementDashboard'))
 const AuditLog = lazy(() => import('./pages/AuditLog'))
 const ChangePassword = lazy(() => import('./pages/ChangePassword'))
@@ -121,26 +119,10 @@ export default function App() {
           }
         />
         <Route
-          path="/supervisor/employees"
-          element={
-            <ProtectedRoute roles={['supervisor']}>
-              <EmployeeNames />
-            </ProtectedRoute>
-          }
-        />
-        <Route
           path="/management"
           element={
             <ProtectedRoute roles={['accountant']}>
               <ManagementDashboard />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/supervisor/stages"
-          element={
-            <ProtectedRoute roles={['supervisor']}>
-              <StagesManage />
             </ProtectedRoute>
           }
         />
