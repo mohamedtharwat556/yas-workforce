@@ -57,7 +57,7 @@ export default function TechnicianDashboard() {
     }
     supabase
       .from('lap_serials')
-      .select('id, serial, productive, in_maintenance, distribution_state, retest_specialty')
+      .select('id, serial, laptop_type, productive, in_maintenance, distribution_state, retest_specialty, maintenance_specialty')
       .eq('current_technician_id', profile.id)
       .limit(500)
       .then(({ data }) => { if (active) setLap(data ?? []) })
@@ -83,6 +83,14 @@ export default function TechnicianDashboard() {
     () => Object.fromEntries(lap.filter((r) => r.retest_specialty).map((r) => [r.serial, r.retest_specialty])),
     [lap]
   )
+
+  const startUrl = (r) =>
+    CHECK_APP +
+    '?serial=' +
+    encodeURIComponent(r.serial || '') +
+    (r.retest_specialty ? '&retest=' + encodeURIComponent(r.retest_specialty) : '')
+
+  const openLaps = useMemo(() => lap.filter((r) => !r.productive), [lap])
 
   const reportUrl = (r) =>
     r.report_url ||
@@ -125,6 +133,52 @@ export default function TechnicianDashboard() {
             <p className="text-xs text-slate-400">آخر فحص</p>
             <p className="text-sm font-bold text-slate-800">{stats.last ? formatDate(stats.last) : '—'}</p>
           </div>
+        </div>
+
+        <div className="mb-5">
+          <h2 className="text-sm font-bold text-slate-700 mb-2">لابات عندي</h2>
+          {openLaps.length === 0 ? (
+            <p className="rounded-lg bg-slate-50 text-slate-500 text-sm p-4">مفيش لابات مطلوبة منك دلوقتي.</p>
+          ) : (
+            <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+              <table className="w-full text-sm">
+                <thead className="bg-slate-50 text-slate-500">
+                  <tr>
+                    <th className="p-3 text-right">السيريال</th>
+                    <th className="p-3 text-right">النوع</th>
+                    <th className="p-3 text-right">الحالة</th>
+                    <th className="p-3 text-right">إجراء</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {openLaps.map((r) => (
+                    <tr key={r.id} className="border-t border-slate-100">
+                      <td className="p-3 font-mono" dir="ltr">{r.serial}</td>
+                      <td className="p-3 text-slate-600" dir="ltr">{r.laptop_type || '—'}</td>
+                      <td className="p-3 text-xs">
+                        {r.retest_specialty ? (
+                          <span className="font-bold text-amber-700">راجع من صيانة {r.retest_specialty}</span>
+                        ) : r.in_maintenance ? (
+                          <span className="text-blue-700">في الصيانة {r.maintenance_specialty || ''}</span>
+                        ) : (
+                          <span className="text-slate-600">لسه ما اتحصش</span>
+                        )}
+                      </td>
+                      <td className="p-3">
+                        {r.in_maintenance ? (
+                          <span className="text-xs text-slate-400">مستني الصيانة</span>
+                        ) : (
+                          <a href={startUrl(r)} target="_blank" rel="noreferrer" className="btn-primary px-3 py-1.5 text-xs inline-block">
+                            ابدأ فحص
+                          </a>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
 
         {msg?.type === 'error' && (

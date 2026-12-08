@@ -23,6 +23,18 @@ export default function SupervisorDashboard() {
             <p className="font-bold text-slate-800">تقرير الدفعة</p>
             <p className="text-xs text-slate-500 mt-1">دفعات كل فني مع آخر خطوة لكل لاب.</p>
           </Link>
+          <Link to="/supervisor/technicians" className="rounded-xl bg-white border border-slate-200 p-5 hover:border-blue-400">
+            <p className="font-bold text-slate-800">إدارة الفنيين</p>
+            <p className="text-xs text-slate-500 mt-1">إضافة فني، تعديل الاسم والتخصص، إيقاف وتشغيل الحساب.</p>
+          </Link>
+          <Link to="/supervisor/laptops" className="rounded-xl bg-white border border-slate-200 p-5 hover:border-blue-400">
+            <p className="font-bold text-slate-800">اللابات</p>
+            <p className="text-xs text-slate-500 mt-1">تسجيل لاب بسيريال ونوع، ومتزامن مع أداة الفحص.</p>
+          </Link>
+          <Link to="/supervisor/shift" className="rounded-xl bg-white border border-slate-200 p-5 hover:border-blue-400">
+            <p className="font-bold text-slate-800">إغلاق الوردية</p>
+            <p className="text-xs text-slate-500 mt-1">فحوصات النهاردة، المعلّق على أجهزة الفنيين، والراجع من صيانة.</p>
+          </Link>
           <Link to="/audit" className="rounded-xl bg-white border border-slate-200 p-5 hover:border-blue-400">
             <p className="font-bold text-slate-800">سجل الأوديت</p>
             <p className="text-xs text-slate-500 mt-1">كل خطوة: مين عملها ووقتها.</p>

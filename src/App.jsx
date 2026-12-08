@@ -19,6 +19,9 @@ const AuditLog = lazy(() => import('./pages/AuditLog'))
 const ChangePassword = lazy(() => import('./pages/ChangePassword'))
 const Checks = lazy(() => import('./pages/Checks'))
 const Distribution = lazy(() => import('./pages/Distribution'))
+const Technicians = lazy(() => import('./pages/Technicians'))
+const Laptops = lazy(() => import('./pages/Laptops'))
+const ShiftClose = lazy(() => import('./pages/ShiftClose'))
 
 // يوجّه المستخدم للشاشة الصح حسب الدور — مفيش دور «موظف» بعد كده
 function HomeRedirect() {
@@ -99,6 +102,30 @@ export default function App() {
           element={
             <ProtectedRoute roles={['supervisor']}>
               <Distribution />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/supervisor/technicians"
+          element={
+            <ProtectedRoute roles={['supervisor']}>
+              <Technicians />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/supervisor/laptops"
+          element={
+            <ProtectedRoute roles={['supervisor']}>
+              <Laptops />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/supervisor/shift"
+          element={
+            <ProtectedRoute roles={['supervisor']}>
+              <ShiftClose />
             </ProtectedRoute>
           }
         />
