@@ -160,3 +160,13 @@ body.no-scroll {
     -webkit-overflow-scrolling: touch;
   }
 }
+
+
+/* طباعة ملصقات QR: نخفي كل الصفحة ونطبع الملصقات بس */
+@media print {
+  body * { visibility: hidden !important; }
+  #labelOverlay, #labelOverlay * { visibility: visible !important; }
+  #labelOverlay { position: absolute !important; inset: 0 !important; background: #fff !important; padding: 0 !important; }
+  #labelSheet { display: grid !important; grid-template-columns: repeat(3, 1fr) !important; gap: 6px !important; padding: 6px !important; }
+  #labelSheet > div { border: 1px dashed #999 !important; }
+}

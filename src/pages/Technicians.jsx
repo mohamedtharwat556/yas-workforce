@@ -3,7 +3,7 @@ import Layout from '../components/Layout'
 import { supabase } from '../lib/supabase'
 
 // إدارة الفنيين (مشرف): إضافة فني/صيانة، تعديل الاسم والتخصص، إيقاف وتشغيل
-const SPECIALTIES = ['بطارية', 'لابات', 'شاشات', 'كسور', 'رش لابات', 'test', 'test + تفيم']
+const SPECIALTIES = ['بطارية', 'لابات', 'شاشات', 'كسور', 'رش لابات', 'لابات + تفيم']
 
 async function callAdmin(body) {
   const { data, error } = await supabase.functions.invoke('admin-technicians', { body })
@@ -30,6 +30,8 @@ export default function Technicians() {
   const [edit, setEdit] = useState(null)
   const [form, setForm] = useState({ full_name: '', specialty: '', role: 'technician', password: '', email: '' })
   const [created, setCreated] = useState(null)
+  const [pw, setPw] = useState(null)
+  const [pwBusy, setPwBusy] = useState(false)
 
   async function load() {
     setLoading(true)
@@ -73,6 +75,21 @@ export default function Technicians() {
       setMsg({ type: 'error', text: e.message })
     }
     setBusy(null)
+  }
+
+  async function savePassword() {
+    if (!pw) return
+    if ((pw.value || '').length < 8) { setMsg({ type: 'error', text: 'الباسورد لازم 8 حروف على الأقل.' }); return }
+    setPwBusy(true)
+    setMsg(null)
+    try {
+      await callAdmin({ action: 'set_password', id: pw.id, password: pw.value })
+      setMsg({ type: 'ok', text: 'باسورد ' + (pw.name || 'الفني') + ' اتغيّر. سلّمه الباسورد الجديد، وهو يقدر يغيّره من صفحة «تغيير الباسورد».' })
+      setPw(null)
+    } catch (e) {
+      setMsg({ type: 'error', text: e.message })
+    }
+    setPwBusy(false)
   }
 
   async function toggle(row) {
@@ -151,6 +168,21 @@ export default function Technicians() {
         {loading ? (
           <p className="text-sm text-slate-400">بيتحمّل…</p>
         ) : (
+          <>
+          {pw && (
+            <div className="mb-3 rounded-xl border border-amber-300 bg-amber-50 p-4">
+              <p className="text-sm font-bold text-amber-900 mb-2">إعادة تعيين باسورد: {pw.name}</p>
+              <p className="text-xs text-slate-600 mb-3">اكتب باسورد مبدئي (8 حروف على الأقل) وسلّمه للفني. مش محتاج إيميل ولا رسالة.</p>
+              <div className="flex flex-wrap items-center gap-2">
+                <input value={pw.value} onChange={(e) => setPw({ ...pw, value: e.target.value })} dir="ltr"
+                  className="border border-slate-300 rounded-lg px-3 py-2 text-sm w-56" placeholder="باسورد مبدئي" />
+                <button onClick={savePassword} disabled={pwBusy} className="btn-primary px-4 py-2 text-xs disabled:opacity-60">
+                  {pwBusy ? 'بيغيّر…' : 'تعيين الباسورد'}
+                </button>
+                <button onClick={() => setPw(null)} className="btn-outline px-4 py-2 text-xs">إلغاء</button>
+              </div>
+            </div>
+          )}
           <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
             <table className="w-full text-sm">
               <thead className="bg-slate-50 text-slate-500">
@@ -201,6 +233,8 @@ export default function Technicians() {
                           <>
                             <button onClick={() => setEdit({ id: r.id, full_name: r.full_name || r.name_ar || '', specialty: r.specialty || '' })}
                               className="btn-outline px-3 py-1 text-xs">تعديل</button>
+                            <button onClick={() => { setPw({ id: r.id, name: r.full_name || r.name_ar || '', value: '' }); setMsg(null) }}
+                              className="btn-outline px-3 py-1 text-xs">باسورد</button>
                             <button onClick={() => toggle(r)} disabled={busy === r.id}
                               className={'px-3 py-1 text-xs rounded-lg ' + (r.status === 'active' ? 'bg-red-600 text-white' : 'bg-emerald-600 text-white') + ' disabled:opacity-60'}>
                               {r.status === 'active' ? 'إيقاف' : 'تشغيل'}
@@ -217,6 +251,7 @@ export default function Technicians() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
     </Layout>

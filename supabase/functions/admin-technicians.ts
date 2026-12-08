@@ -127,6 +127,22 @@ Deno.serve(async (req: Request) => {
       return reply(req, { ok: true, status: on ? 'active' : 'inactive' })
     }
 
+    if (action === 'set_password') {
+      const id = clean(b.id, 40)
+      const pw = typeof b.password === 'string' ? b.password : ''
+      if (!id) return reply(req, { error: 'id_required' }, 400)
+      if (pw.length < 8) return reply(req, { error: 'password_too_short' }, 400)
+      if (pw.length > 72) return reply(req, { error: 'password_too_long' }, 400)
+      const pr = await (await rest('profiles?id=eq.' + encodeURIComponent(id) + '&select=id,role')).json().catch(() => null)
+      const row = Array.isArray(pr) ? pr[0] : null
+      if (!row || ['technician', 'maintenance'].indexOf(row.role) < 0) return reply(req, { error: 'not_found' }, 404)
+      const r = await fetch(SB + '/auth/v1/admin/users/' + encodeURIComponent(id), {
+        method: 'PUT', headers: H, body: JSON.stringify({ password: pw }),
+      })
+      if (!r.ok) return reply(req, { error: 'update_failed', detail: (await r.text()).slice(0, 200) }, 502)
+      return reply(req, { ok: true })
+    }
+
     return reply(req, { error: 'unknown_action' }, 400)
   } catch (e) {
     return reply(req, { error: 'server_error', detail: String(e).slice(0, 300) }, 500)

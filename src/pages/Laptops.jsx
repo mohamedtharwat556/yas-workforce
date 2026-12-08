@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import Layout from '../components/Layout'
 import { supabase } from '../lib/supabase'
 import { formatDate } from '../lib/dates'
+import QRCode from 'qrcode'
 
 // تسجيل اللابات (مشرف): سيريال + نوع، وبيتزامن تلقائي مع lap_serials (ترجر في الداتابيز)
 const TYPES = ['Dell', 'Lenovo', 'HP', 'Sony', 'Toshiba', 'Acer', 'Asus', 'Apple', 'أخرى']
@@ -23,6 +24,20 @@ export default function Laptops() {
   const [busy, setBusy] = useState(null)
   const [form, setForm] = useState({ serial: '', laptop_type: '' })
   const [edit, setEdit] = useState(null)
+  const [labels, setLabels] = useState(null)
+  const [labelUrls, setLabelUrls] = useState({})
+
+  // ملصقات QR: كل ملصق فيه QR للسيريال + اسم الجهاز، ويتطبع على ورق لاصق
+  async function openLabels(list) {
+    const urls = {}
+    for (const l of list) {
+      try {
+        urls[l.serial] = await QRCode.toDataURL(String(l.serial), { margin: 1, width: 320, errorCorrectionLevel: 'M' })
+      } catch (e) { /* skip */ }
+    }
+    setLabelUrls(urls)
+    setLabels(list)
+  }
 
   async function load() {
     setLoading(true)
@@ -131,6 +146,13 @@ export default function Laptops() {
           </div>
         </form>
 
+        <div className="flex justify-end mb-2 print:hidden">
+          <button onClick={() => openLabels(rows.map((r) => ({ serial: r.serial, type: r.laptop_type || '' })))}
+            disabled={!rows.length} className="btn-outline px-4 py-2 text-xs disabled:opacity-50">
+            طباعة ملصقات كل اللابات ({rows.length})
+          </button>
+        </div>
+
         {loading ? (
           <p className="text-sm text-slate-400">بيتحمّل…</p>
         ) : (
@@ -183,8 +205,12 @@ export default function Laptops() {
                           <button onClick={() => setEdit(null)} className="btn-outline px-3 py-1 text-xs">إلغاء</button>
                         </div>
                       ) : (
-                        <button onClick={() => setEdit({ id: r.id, serial: r.serial, laptop_type: r.laptop_type || '' })}
-                          className="btn-outline px-3 py-1 text-xs">تعديل</button>
+                        <div className="flex gap-2">
+                          <button onClick={() => setEdit({ id: r.id, serial: r.serial, laptop_type: r.laptop_type || '' })}
+                            className="btn-outline px-3 py-1 text-xs">تعديل</button>
+                          <button onClick={() => openLabels([{ serial: r.serial, type: r.laptop_type || '' }])}
+                            className="btn-outline px-3 py-1 text-xs">ملصق</button>
+                        </div>
                       )}
                     </td>
                   </tr>
@@ -197,6 +223,35 @@ export default function Laptops() {
           </div>
         )}
       </div>
+
+      {labels && (
+        <div id="labelOverlay" className="fixed inset-0 z-50 overflow-auto bg-black/50 p-4">
+          <div className="mx-auto max-w-4xl">
+            <div className="mb-3 flex items-center justify-between print:hidden">
+              <h2 className="text-base font-bold text-white">ملصقات QR — {labels.length}</h2>
+              <div className="flex gap-2">
+                <button onClick={() => window.print()} className="btn-primary px-4 py-2 text-xs">طباعة</button>
+                <button onClick={() => setLabels(null)} className="btn-outline px-4 py-2 text-xs">إغلاق</button>
+              </div>
+            </div>
+            <div id="labelSheet" className="grid grid-cols-2 gap-2 rounded-xl bg-white p-3 sm:grid-cols-3">
+              {labels.map((l, i) => (
+                <div key={(l.serial || '') + i} className="flex items-center gap-2 rounded-lg border border-slate-300 p-2"
+                  style={{ breakInside: 'avoid' }}>
+                  {labelUrls[l.serial]
+                    ? <img src={labelUrls[l.serial]} alt={l.serial} style={{ width: 62, height: 62 }} />
+                    : <div style={{ width: 62, height: 62 }} className="rounded bg-slate-100" />}
+                  <div className="min-w-0">
+                    <div className="text-[10px] text-slate-500">YAS — Laptop Service</div>
+                    <div dir="ltr" className="truncate text-xs font-bold text-slate-800">{l.serial}</div>
+                    <div dir="ltr" className="text-[10px] text-slate-500">{l.type || '—'}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </Layout>
   )
 }
