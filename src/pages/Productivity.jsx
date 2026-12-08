@@ -5,7 +5,7 @@ import { formatDate, formatNumber, toISODate, entryOperationNames, pivotByWorker
 import { exportXlsx } from '../lib/xlsx'
 
 // صفحة الإنتاجية (للمشرف فقط).
-// العد بقى من فحوصات أداة الفحص (laptop_checks): كل لاب اتفحص = إنتاجية للفني اللي عمله.
+// العد من سجل الفحوصات (laptop_check_history): كل فحص = صف، فكل فحص بيتحسب إنتاجية للفني اللي عمله.
 // إدخالات production_entries القديمة بتظهر تحت كسجل تاريخي، ومش بتدخل في العد.
 const APPROVED_STATUSES = ['approved', 'released', 'archived']
 
@@ -26,7 +26,7 @@ export default function Productivity() {
     async function load() {
       setLoading(true)
       const { data: chk } = await supabase
-        .from('laptop_checks')
+        .from('laptop_check_history')
         .select('id, serial, score, grade, technician, checked_at, retest_specialty, report_url')
         .order('checked_at', { ascending: false })
       const { data: ent } = await supabase
