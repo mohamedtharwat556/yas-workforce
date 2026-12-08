@@ -4,6 +4,7 @@ import { useAuth } from './context/AuthContext'
 import { supabaseConfigured } from './lib/supabase'
 import ProtectedRoute from './components/ProtectedRoute'
 import TechnicianDashboard from './pages/TechnicianDashboard'
+import Batches from './pages/Batches'
 import Login from './pages/Login'
 import Pending from './pages/Pending'
 
@@ -51,6 +52,14 @@ export default function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/pending" element={<Pending />} />
 
+        <Route
+          path="/batches"
+          element={
+            <ProtectedRoute roles={['technician', 'supervisor', 'accountant']}>
+              <Batches />
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="/technician"
           element={

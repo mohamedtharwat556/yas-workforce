@@ -10,9 +10,10 @@ const NAV = {
     { to: '/supervisor/stages', label: 'الوجهات والمراحل', short: 'المراحل' },
     { to: '/supervisor/productivity', label: 'الإنتاجية', short: 'الإنتاجية' },
     { to: '/checks', label: 'فحوصات اللابات', short: 'الفحوصات' },
+    { to: '/batches', label: 'تقرير الدفعة', short: 'الدفعات' },
     { to: '/audit', label: 'سجل الأوديت', short: 'أوديت' },
   ],
-  technician: [{ to: '/technician', label: 'فحوصاتي', short: 'فحوصاتي' }],
+  technician: [{ to: '/technician', label: 'فحوصاتي', short: 'فحوصاتي' }, { to: '/batches', label: 'تقرير الدفعة', short: 'الدفعات' }],
   accountant: [
     { to: '/accountant', label: 'التقارير', short: 'تقارير' },
     { to: '/accountant/sheet-analysis', label: 'تحليل شيت AI', short: 'تحليل AI' },
