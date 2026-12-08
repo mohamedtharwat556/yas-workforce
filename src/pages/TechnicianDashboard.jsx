@@ -48,19 +48,69 @@ export default function TechnicianDashboard() {
     }
   }, [myName, profile?.id])
 
+  const [lap, setLap] = useState([])
+  useEffect(() => {
+    let active = true
+    if (!profile?.id) {
+      setLap([])
+      return () => { active = false }
+    }
+    supabase
+      .from('lap_serials')
+      .select('id, serial, productive, in_maintenance, distribution_state, retest_specialty')
+      .eq('current_technician_id', profile.id)
+      .limit(500)
+      .then(({ data }) => { if (active) setLap(data ?? []) })
+    return () => { active = false }
+  }, [profile?.id])
+
+  const laps = useMemo(
+    () => ({
+      productive: lap.filter((r) => r.productive).length,
+      maintenance: lap.filter((r) => r.in_maintenance).length,
+      open: lap.filter((r) => !r.productive && !r.in_maintenance).length,
+    }),
+    [lap]
+  )
+
   const stats = useMemo(() => {
     const scored = rows.filter((r) => typeof r.score === 'number')
     const avg = scored.length ? Math.round(scored.reduce((a, r) => a + r.score, 0) / scored.length) : null
     return { count: rows.length, avg, last: rows[0]?.checked_at ?? null }
   }, [rows])
 
-  const reportUrl = (r) => r.report_url || CHECK_APP + '?serial=' + encodeURIComponent(r.serial || '')
+  const retestBySerial = useMemo(
+    () => Object.fromEntries(lap.filter((r) => r.retest_specialty).map((r) => [r.serial, r.retest_specialty])),
+    [lap]
+  )
+
+  const reportUrl = (r) =>
+    r.report_url ||
+    CHECK_APP +
+      '?serial=' +
+      encodeURIComponent(r.serial || '') +
+      (retestBySerial[r.serial] ? '&retest=' + encodeURIComponent(retestBySerial[r.serial]) : '')
 
   return (
     <Layout title="فحوصاتي">
       <div className="max-w-5xl mx-auto p-4 md:p-6" dir="rtl">
         <h1 className="text-xl font-bold text-slate-800 mb-1">فحوصاتي</h1>
         <p className="text-sm text-slate-500 mb-4">كل الفحوصات اللي اتعملت باسمك، وإنتاجيتك.</p>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
+          <div className="rounded-xl bg-white border border-emerald-200 p-4">
+            <p className="text-xs text-slate-400">فحوصات مكتملة (اعتمدها المشرف كإنتاجية)</p>
+            <p className="text-2xl font-bold text-emerald-700">{laps.productive}</p>
+          </div>
+          <div className="rounded-xl bg-white border border-amber-200 p-4">
+            <p className="text-xs text-slate-400">في الصيانة</p>
+            <p className="text-2xl font-bold text-amber-700">{laps.maintenance}</p>
+          </div>
+          <div className="rounded-xl bg-white border border-slate-200 p-4">
+            <p className="text-xs text-slate-400">عندي دلوقتي (بانتظار المشرف)</p>
+            <p className="text-2xl font-bold text-slate-800">{laps.open}</p>
+          </div>
+        </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
           <div className="rounded-xl bg-white border border-slate-200 p-4">

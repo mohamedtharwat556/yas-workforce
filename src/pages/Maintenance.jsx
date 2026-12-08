@@ -15,18 +15,22 @@ export default function Maintenance() {
     setLoading(true)
     const { data, error } = await supabase
       .from('lap_serials')
-      .select('id, serial, laptop_type, model, stage_code, maintenance_status, maintenance_done_at, entry_id')
+      .select('id, serial, laptop_type, model, stage_code, maintenance_status, maintenance_done_at, in_maintenance, maintenance_specialty, entry_id')
       .order('created_at', { ascending: false })
       .limit(500)
     if (error) setMsg({ type: 'error', text: error.message })
-    const list = (data ?? []).filter((r) => r.stage_code === 'maintenance' && !r.maintenance_done_at)
+    const spec = String(profile?.specialty || '').trim()
+    const list = (data ?? []).filter(
+      (r) => r.in_maintenance === true && (!spec || r.maintenance_specialty === spec)
+    )
     setRows(list)
     setLoading(false)
   }
 
   useEffect(() => {
     load()
-  }, [])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profile?.specialty])
 
   async function done(row) {
     setBusy(row.id)
@@ -37,7 +41,7 @@ export default function Maintenance() {
       setMsg({ type: 'error', text: error.message })
       return
     }
-    setMsg({ type: 'ok', text: 'تم — ' + row.serial + ' رجع للتست.' })
+    setMsg({ type: 'ok', text: 'تم — ' + row.serial + ' رجع للمشرف.' })
     load()
   }
 

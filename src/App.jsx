@@ -20,6 +20,7 @@ const ManagementDashboard = lazy(() => import('./pages/ManagementDashboard'))
 const AuditLog = lazy(() => import('./pages/AuditLog'))
 const ChangePassword = lazy(() => import('./pages/ChangePassword'))
 const Checks = lazy(() => import('./pages/Checks'))
+const Distribution = lazy(() => import('./pages/Distribution'))
 
 // يوجّه المستخدم للشاشة الصح حسب الدور — مفيش دور «موظف» بعد كده
 function HomeRedirect() {
@@ -92,6 +93,14 @@ export default function App() {
           element={
             <ProtectedRoute roles={['supervisor']}>
               <SupervisorDashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/supervisor/distribution"
+          element={
+            <ProtectedRoute roles={['supervisor']}>
+              <Distribution />
             </ProtectedRoute>
           }
         />
