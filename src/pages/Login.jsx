@@ -53,41 +53,59 @@ export default function Login() {
       return
     }
     setBusy(true)
-    const raw = email.trim().toLowerCase()
-    let loginId = raw.includes('@') ? raw : `${raw}@yas.local`
+    try {
+      const raw = email.trim()
+      // الإيميل الكامل بيمشي زي ما هو، الاسم بيتحوّل للإيميل بتاعه (عربي أو إنجليزي، أي دور)
+      let loginId = raw.includes('@') ? raw.toLowerCase() : null
+      if (!loginId) {
+        const { data: resolved } = await supabase.rpc('resolve_login', { p_name: raw })
+        if (!resolved) {
+          setError('مفيش حساب بالاسم ده. اكتب الاسم زي ما هو متسجل أو الإيميل الكامل.')
+          return
+        }
+        loginId = resolved
+      }
 
-    // الاسم العربي: نجيبه من resolve_login (بيرجّع الإيميل الداخلي بس)
-    if (/[\u0600-\u06FF]/.test(email)) {
-      const { data: resolved, error: rpcError } = await supabase.rpc('resolve_login', { p_name: email.trim() })
-      if (rpcError || !resolved) {
-        setBusy(false)
-        setError('الاسم ده مش موجود. اكتب الاسم زي ما هو متسجل عند الإدارة.')
+      const { data: signData, error } = await signIn(loginId, password)
+      if (error) {
+        const msg = error.message || ''
+        setError(
+          msg.toLowerCase().includes('invalid login credentials')
+            ? 'الإيميل أو الباسورد غلط.'
+            : `تعذّر الدخول: ${msg}`
+        )
         return
       }
-      loginId = resolved
-    }
 
-    const { data: signData, error } = await signIn(loginId, password)
-    setBusy(false)
-    if (error) {
-      const msg = error.message || ''
-      setError(
-        msg.toLowerCase().includes('invalid login credentials')
-          ? 'الإيميل أو الباسورد غلط.'
-          : `تعذّر الدخول: ${msg}`
-      )
-      return
-    }
+      // بعد التحقق: لازم بروفايل مفعّل + دور مسموح له يدخل الداشبورد
+      const uid = signData?.user?.id
+      const { data: prof, error: profErr } = uid
+        ? await supabase.from('profiles').select('role,status').eq('id', uid).maybeSingle()
+        : { data: null, error: null }
 
-    // نوجّه كل دور لصفحته (الفني/الصيانة مالهمش صفحة رئيسية)
-    let role = null
-    const uid = signData?.user?.id
-    if (uid) {
-      const { data: prof } = await supabase.from('profiles').select('role').eq('id', uid).maybeSingle()
-      role = prof?.role ?? null
+      if (profErr || !prof) {
+        await supabase.auth.signOut()
+        setError('الحساب مش موجود أو متوقف، كلّم المشرف.')
+        return
+      }
+      if (prof.status !== 'active') {
+        await supabase.auth.signOut()
+        setError('الحساب مش مفعّل، كلّم المشرف.')
+        return
+      }
+      if (prof.role === 'technician') {
+        await supabase.auth.signOut()
+        setError('الدخول متاح للمشرف والمحاسب بس.')
+        return
+      }
+
+      const home = prof.role === 'maintenance' ? '/maintenance' : '/'
+      navigate(from || home, { replace: true })
+    } catch (err) {
+      setError(`تعذّر الدخول: ${err?.message || 'حاول تاني'}`)
+    } finally {
+      setBusy(false)
     }
-    const home = role === 'technician' ? '/technician' : role === 'maintenance' ? '/maintenance' : '/'
-    navigate(from || home, { replace: true })
   }
 
   return (

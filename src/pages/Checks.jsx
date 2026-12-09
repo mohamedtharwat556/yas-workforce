@@ -82,7 +82,7 @@ function Readings({ raw }) {
                 return (
                   <tr key={i} className="border-t border-slate-100">
                     <td className="p-1">{p.brand || '—'}</td>
-                    <td className="p-1 font-mono">{p.model || '—'}</td>
+                    <td className="p-1 font-mono">{d.model || p.model || '—'}</td>
                     <td className="p-1 whitespace-nowrap">{p.type || '—'}</td>
                     <td className="p-1 whitespace-nowrap">{p.size || '—'}</td>
                     <td className={`p-1 font-semibold ${diskColor(d.health)}`}>{p.health || '—'}</td>
