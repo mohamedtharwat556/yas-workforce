@@ -2,6 +2,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react'
 import Layout from '../components/Layout'
 import { supabase } from '../lib/supabase'
 import { formatDate } from '../lib/dates'
+import { parseDisk } from '../lib/disk'
 
 // فحوصات اللابات — بتقرا من جدول laptop_checks اللي بيتغذّى من أداة الفحص laptop-check
 const CHECK_APP = 'https://laptop-check-eta.vercel.app/'
@@ -58,11 +59,11 @@ function Readings({ raw }) {
           حرارة المعالج: {raw.cpuTemp != null ? `${raw.cpuTemp}°` : 'غير متاحة'}
         </div>
       </div>
-      <div className="md:col-span-3 bg-white rounded-lg border border-slate-200 p-3">
+      <div className="md:col-span-3 bg-white rounded-lg border border-slate-200 p-3 overflow-x-auto">
         <div className="text-slate-500 mb-2">الأقراص</div>
         {disks.length === 0 && <div className="text-slate-500">مفيش بيانات قرص.</div>}
         {disks.length > 0 && (
-          <table className="w-full text-xs">
+          <table className="w-full min-w-[520px] text-xs">
             <thead className="text-slate-500">
               <tr>
                 <th className="text-right p-1">الماركة</th>
@@ -76,18 +77,21 @@ function Readings({ raw }) {
               </tr>
             </thead>
             <tbody>
-              {disks.map((d, i) => (
-                <tr key={i} className="border-t border-slate-100">
-                  <td className="p-1">{d.brand || '—'}</td>
-                  <td className="p-1 font-mono">{d.model || '—'}</td>
-                  <td className="p-1">{d.type || '—'}</td>
-                  <td className="p-1">{d.sizeGB ? `${d.sizeGB} GB` : '—'}</td>
-                  <td className={`p-1 font-semibold ${diskColor(d.health)}`}>{d.health || '—'}</td>
-                  <td className={`p-1 font-semibold ${tempColor(d.temp)}`}>{d.temp != null ? `${d.temp}°` : '—'}</td>
-                  <td className="p-1">{d.wear != null ? `${d.wear}%` : '—'}</td>
-                  <td className="p-1">{d.hours != null ? d.hours : '—'}</td>
-                </tr>
-              ))}
+              {disks.map((d, i) => {
+                const p = parseDisk(d)
+                return (
+                  <tr key={i} className="border-t border-slate-100">
+                    <td className="p-1">{p.brand || '—'}</td>
+                    <td className="p-1 font-mono">{p.model || '—'}</td>
+                    <td className="p-1 whitespace-nowrap">{p.type || '—'}</td>
+                    <td className="p-1 whitespace-nowrap">{p.size || '—'}</td>
+                    <td className={`p-1 font-semibold ${diskColor(d.health)}`}>{p.health || '—'}</td>
+                    <td className={`p-1 font-semibold ${tempColor(d.temp)}`}>{d.temp != null ? `${d.temp}°` : '—'}</td>
+                    <td className="p-1">{d.wear != null ? `${d.wear}%` : '—'}</td>
+                    <td className="p-1">{d.hours != null ? d.hours : '—'}</td>
+                  </tr>
+                )
+              })}
             </tbody>
           </table>
         )}
@@ -102,6 +106,7 @@ export default function Checks() {
   const [msg, setMsg] = useState(null)
   const [q, setQ] = useState('')
   const [open, setOpen] = useState(null)
+  const [tab, setTab] = useState('prod')
 
   async function load() {
     setLoading(true)
@@ -120,13 +125,18 @@ export default function Checks() {
     load()
   }, [])
 
+  const tabRows = useMemo(() => {
+    if (tab === 'maint') return rows.filter((r) => r.retest_specialty)
+    return rows
+  }, [rows, tab])
+
   const filtered = useMemo(() => {
     const s = q.trim().toLowerCase()
-    if (!s) return rows
-    return rows.filter((r) =>
+    if (!s) return tabRows
+    return tabRows.filter((r) =>
       [r.serial, r.grade, r.verdict, r.technician].filter(Boolean).join(' ').toLowerCase().includes(s)
     )
-  }, [rows, q])
+  }, [tabRows, q])
 
   const reportUrl = (r) => r.report_url || CHECK_APP + '?serial=' + encodeURIComponent(r.serial || '')
 
@@ -134,13 +144,13 @@ export default function Checks() {
     <Layout title="فحوصات اللابات">
       <div className="max-w-6xl mx-auto p-4 md:p-6" dir="rtl">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <h1 className="text-xl font-bold text-slate-800">فحوصات اللابات</h1>
-          <div className="flex gap-2">
+          <h1 className="hidden text-xl font-bold text-slate-800 md:block">فحوصات اللابات</h1>
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="ابحث بالسيريال أو الفني…"
-              className="border border-slate-300 rounded-lg px-3 py-2 text-sm w-56"
+              className="border border-slate-300 rounded-lg px-3 py-2 text-sm w-full sm:w-56"
             />
             <button onClick={load} className="bg-slate-100 hover:bg-slate-200 rounded-lg px-3 py-2 text-sm">
               تحديث
@@ -156,20 +166,43 @@ export default function Checks() {
           </div>
         </div>
 
+        <div className="mb-4 flex w-full gap-1 rounded-xl bg-slate-100 p-1 sm:w-auto sm:inline-flex">
+          <button
+            type="button"
+            onClick={() => setTab('prod')}
+            aria-pressed={tab === 'prod'}
+            className={`flex-1 sm:flex-none whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold ${
+              tab === 'prod' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-600 hover:text-slate-800'
+            }`}
+          >
+            الإنتاجية
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('maint')}
+            aria-pressed={tab === 'maint'}
+            className={`flex-1 sm:flex-none whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold ${
+              tab === 'maint' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-600 hover:text-slate-800'
+            }`}
+          >
+            الصيانة
+          </button>
+        </div>
+
         {msg && <div className="mb-3 rounded-lg bg-red-50 text-red-700 text-sm p-3">{msg.text}</div>}
 
         <div className="bg-white rounded-xl shadow-sm overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full min-w-[680px] text-sm">
             <thead className="bg-slate-50 text-slate-600">
               <tr>
-                <th className="text-right p-3">السيريال</th>
-                <th className="text-right p-3">نوع الفحص</th>
-                <th className="text-right p-3">الدرجة</th>
-                <th className="text-right p-3">اتفحص</th>
-                <th className="text-right p-3">الفني</th>
-                <th className="text-right p-3">التاريخ</th>
-                <th className="text-right p-3">القراءات</th>
-                <th className="text-right p-3">التقرير</th>
+                <th className="whitespace-nowrap text-right p-3">السيريال</th>
+                <th className="whitespace-nowrap text-right p-3">نوع الفحص</th>
+                <th className="whitespace-nowrap text-right p-3">الدرجة</th>
+                <th className="whitespace-nowrap text-right p-3">اتفحص</th>
+                <th className="whitespace-nowrap text-right p-3">الفني</th>
+                <th className="whitespace-nowrap text-right p-3">التاريخ</th>
+                <th className="whitespace-nowrap text-right p-3">القراءات</th>
+                <th className="whitespace-nowrap text-right p-3">التقرير</th>
               </tr>
             </thead>
             <tbody>
@@ -183,7 +216,9 @@ export default function Checks() {
               {!loading && filtered.length === 0 && (
                 <tr>
                   <td colSpan={8} className="p-6 text-center text-slate-500">
-                    مفيش فحوصات لسه. أول ما يتسجل فحص من أداة الفحص هيظهر هنا.
+                    {tab === 'maint'
+                      ? 'مفيش فحوصات صيانة مسجلة. الفحص اللي بيتعمل بعد الصيانة بيظهر هنا.'
+                      : 'مفيش فحوصات لسه. أول ما يتسجل فحص من أداة الفحص هيظهر هنا.'}
                   </td>
                 </tr>
               )}

@@ -43,6 +43,15 @@ export default function Login() {
     e.preventDefault()
     setError('')
     if (clearAuthError) clearAuthError()
+    // تحقق عربي بدل رسالة المتصفح الإنجليزية
+    if (!email.trim()) {
+      setError('اكتب اسم المستخدم أو الإيميل الأول.')
+      return
+    }
+    if (!password) {
+      setError('اكتب الباسورد.')
+      return
+    }
     setBusy(true)
     const raw = email.trim().toLowerCase()
     let loginId = raw.includes('@') ? raw : `${raw}@yas.local`
@@ -83,7 +92,7 @@ export default function Login() {
 
   return (
     <div className="flex min-h-[100dvh] items-start justify-center p-4 pt-10 sm:items-center sm:pt-4">
-      <form onSubmit={handleSubmit} className="card w-full max-w-sm space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="card w-full max-w-sm space-y-4">
         <div className="text-center">
           <h1 className="text-2xl font-bold text-blue-800">YAS Workforce</h1>
           <p className="text-slate-500 text-sm mt-1">

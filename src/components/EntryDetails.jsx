@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import StatusBadge from './StatusBadge'
+import { parseDisk } from '../lib/disk'
 import { supabase } from '../lib/supabase'
 import { formatDate, formatNumber, entryLines, entryOperationNames } from '../lib/dates'
 
@@ -169,7 +170,7 @@ export default function EntryDetails({ entryId, onClose, onApprove }) {
                                   <span className="text-slate-500">· بطارية {checks[s.serial].raw.battery.healthPercent}%</span>
                                 )}
                                 {checks[s.serial].raw?.disks?.[0]?.type && (
-                                  <span className="text-slate-500">· {checks[s.serial].raw.disks[0].type}</span>
+                                  <span className="text-slate-500">· {parseDisk(checks[s.serial].raw.disks[0]).type}</span>
                                 )}
                                 {checks[s.serial].technician && (
                                   <span className="text-slate-500">· {checks[s.serial].technician}</span>

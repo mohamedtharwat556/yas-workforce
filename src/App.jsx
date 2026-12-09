@@ -68,7 +68,7 @@ export default function App() {
         <Route
           path="/batches"
           element={
-            <ProtectedRoute roles={['technician', 'supervisor', 'accountant']}>
+            <ProtectedRoute roles={['supervisor', 'accountant']}>
               <Batches />
             </ProtectedRoute>
           }

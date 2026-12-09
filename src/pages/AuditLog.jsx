@@ -323,7 +323,7 @@ export default function AuditLog() {
         <button onClick={exportExcel} disabled={filtered.length === 0} className="btn-ghost">
           تصدير السجل Excel
         </button>
-        {canDelete && (
+        {profile?.role === 'supervisor' && (
           <button onClick={removeAll} disabled={busyAll || rows.length === 0} className="btn-danger">
             {busyAll ? '…' : 'حذف الكل'}
           </button>

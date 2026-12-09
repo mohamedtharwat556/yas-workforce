@@ -13,7 +13,7 @@ const NAV = {
     { to: '/audit', label: 'سجل الأوديت', short: 'أوديت' },
   ],
   maintenance: [{ to: '/maintenance', label: 'أجهزة الصيانة', short: 'الصيانة' }],
-  technician: [{ to: '/technician', label: 'فحوصاتي', short: 'فحوصاتي' }, { to: '/batches', label: 'تقرير الدفعة', short: 'الدفعات' }],
+  technician: [{ to: '/technician', label: 'فحوصاتي', short: 'فحوصاتي' }],
   accountant: [
     { to: '/accountant', label: 'التقارير', short: 'تقارير' },
     { to: '/accountant/sheet-analysis', label: 'تحليل شيت AI', short: 'تحليل AI' },

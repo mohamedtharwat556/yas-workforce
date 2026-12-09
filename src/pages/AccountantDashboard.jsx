@@ -536,9 +536,6 @@ export default function AccountantDashboard() {
         <button onClick={runAI} disabled={aiBusy || rows.length === 0} className="btn-primary">
           {aiBusy ? 'جاري التحليل…' : 'تقرير AI'}
         </button>
-        <button onClick={deleteAllEntries} disabled={loading} className="btn-danger">
-          حذف الكل
-        </button>
       </div>
 
       <p className="mb-3 text-xs text-slate-500">

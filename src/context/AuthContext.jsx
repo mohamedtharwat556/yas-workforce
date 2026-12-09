@@ -36,8 +36,23 @@ export function AuthProvider({ children }) {
     let active = true
     supabase.auth.getSession().then(async ({ data }) => {
       if (!active) return
-      setSession(data.session)
-      await loadProfile(data.session?.user?.id)
+      let s = data.session
+      // لو التوكن منتهي أو الريفريش بايظ، نجرّب نجدد الجلسة، ولو فشل نرجّعه لصفحة الدخول
+      const now = Math.floor(Date.now() / 1000)
+      if (s && s.expires_at && s.expires_at <= now + 30) {
+        const { data: r, error: rerr } = await supabase.auth.refreshSession()
+        if (rerr || !r?.session) {
+          try { await supabase.auth.signOut() } catch { /* ignore */ }
+          setSession(null)
+          setProfile(null)
+          setAuthError('الجلسة انتهت، سجّل الدخول تاني.')
+          setLoading(false)
+          return
+        }
+        s = r.session
+      }
+      setSession(s)
+      await loadProfile(s?.user?.id)
       setLoading(false)
     })
     const { data: sub } = supabase.auth.onAuthStateChange(async (_event, s) => {
